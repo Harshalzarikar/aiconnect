@@ -8,7 +8,8 @@
 // pieces before that one already reached the page, and the visitor's browser holds the whole answer:
 // what must stay out of a visitor's reach is held back on the site's server (see `checkToolResult`). An answer
 // that reached its token limit while it wrote tool calls runs none of them and ends with `answer_interrupted`,
-// as does an answer that ends without any text where the visitor expects one.
+// as does an answer that ends without any text where the visitor expects one. An answer that finished, counted
+// output tokens, and brought neither text nor a tool call ends with `answer_empty`.
 
 import { appendAnswer } from './answerSteps.ts';
 import { GuardStop } from './guards/chatGuard.ts';
@@ -151,12 +152,23 @@ function refuseCutToolCalls({ message, finishReason }: ChatResponse): void {
 // An answer that ends without any text leaves the visitor a blank turn: the token limit cut it before its text,
 // as it cuts a reasoning model that spent its tokens thinking, or the provider's filter stopped it. A model that
 // ends normally once its tools ran may add nothing, since the site shows the tools' results. An answer the
-// visitor stopped ends as they asked.
-function refuseEmptyAnswer(run: ConversationRun, { message, finishReason }: ChatResponse): void {
+// visitor stopped ends as they asked. A model that finished and counted output tokens, yet sent neither text nor
+// a tool call, did not stop in the middle: its connector kept the tokens and dropped the answer.
+function refuseEmptyAnswer(run: ConversationRun, response: ChatResponse, toolsOffered: boolean): void {
+  const { message, finishReason, usage } = response;
   if (message.content.trim() || run.options.signal?.aborted) {
     return;
   }
   const toolsRan = run.added.some((added) => added.role === 'tool');
+  const wrote = usage?.outputTokens ?? 0;
+  if (finishReason === 'stop' && toolsOffered && !toolsRan && wrote > 0) {
+    throw new WalletRequestError(
+      `The answer ended with ${wrote} output tokens, no text and no tool call`,
+      INTERRUPTED_STATUS,
+      undefined,
+      'answer_empty',
+    );
+  }
   if (finishReason !== 'stop' || !toolsRan) {
     throw interrupted(`The answer ended without any text, with the finish reason ${finishReason}`);
   }
@@ -257,7 +269,7 @@ export async function runConversation(options: ConversationOptions): Promise<Cha
     refuseCutToolCalls(response);
     const { message } = response;
     if (!tools || !offered || !message.toolCalls?.length) {
-      refuseEmptyAnswer(run, response);
+      refuseEmptyAnswer(run, response, offered !== undefined);
       run.added.push(concluding(message));
       return run.added;
     }

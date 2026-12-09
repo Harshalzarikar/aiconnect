@@ -14,7 +14,8 @@ const WEB_CODES: WalletFailureCode[] = [
   'plan_inactive', 'plan_budget_spent', 'plan_level_not_included', 'account_signed_out', 'account_no_credit',
   'account_limit', 'conversation_too_long', 'provider_down', 'provider_unreachable', 'model_unavailable',
   'provider_refused',
-  'answer_interrupted', 'site_busy', 'site_not_connected', 'site_tools_failed', 'dictation_unavailable',
+  'answer_interrupted', 'answer_empty', 'site_busy', 'site_not_connected', 'site_tools_failed',
+  'dictation_unavailable',
 ];
 
 test('every language words every failure, with its placeholders only and no status or technical word', () => {

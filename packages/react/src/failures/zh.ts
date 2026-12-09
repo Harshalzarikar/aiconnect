@@ -17,6 +17,7 @@ export const zhFailures: FailureMessages = {
     model_unavailable: '{account} 不提供这个模型。请在 {wallet} 中为此网站选择其他模型。',
     provider_refused: '{account} 无法回答这个问题。请再试一次，或在 {wallet} 中选择其他账户。',
     answer_interrupted: '回答在结束前中断了。请再问一次以获得完整回答。',
+    answer_empty: '{account} 结束时没有给出回答。请再问一次。',
     site_busy: '这个网站同时提出的问题太多。请稍等片刻，然后再试一次。',
     site_daily_limit: '这个网站今天可用的 AI 已经用完。请在 {wallet} 的设置中提高它的每日上限，或明天再试。',
     site_dictation_limit: '这个网站今天的听写分钟数已经用完。请输入你的问题，或在 {wallet} 的设置中提高上限。',

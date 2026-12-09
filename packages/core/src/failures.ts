@@ -24,6 +24,8 @@ export const WALLET_FAILURE_CODES = [
   'model_unavailable',
   'provider_refused',
   'answer_interrupted',
+  // The provider finished and counted output tokens, but sent neither text nor a tool call.
+  'answer_empty',
   // The room the wallet gives each site: chats running at once and asked in a minute, the tokens of a day,
   // the minutes of dictation of a day.
   'site_busy',

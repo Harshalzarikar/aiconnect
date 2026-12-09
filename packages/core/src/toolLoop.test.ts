@@ -172,6 +172,24 @@ test('an answer that ends without text, cut by its token limit, filtered or blan
     INTERRUPTED);
 });
 
+test('an answer that finishes with output tokens, no text and no tool call is empty, not interrupted', async () => {
+  const session = answeredSession([{
+    message: { role: 'assistant', content: '' },
+    finishReason: 'stop',
+    model: 'test',
+    usage: { inputTokens: 511, outputTokens: 17, cachedInputTokens: 0 },
+  }]);
+  await assert.rejects(
+    runConversation({ session, tools, messages: [{ role: 'user', content: 'A calm book for tonight' }] }),
+    {
+      name: 'WalletRequestError',
+      status: 502,
+      code: 'answer_empty',
+      message: 'The answer ended with 17 output tokens, no text and no tool call',
+    },
+  );
+});
+
 test('an answer that ends normally with no text once its tools ran keeps the tools\' results', async () => {
   const session = answeredSession([ended('', 'toolCalls', [SEARCH]), ended('', 'stop')]);
   const added = await runConversation({ session, tools, messages: [{ role: 'user', content: 'x' }] });

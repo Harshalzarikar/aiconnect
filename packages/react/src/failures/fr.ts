@@ -25,6 +25,7 @@ export const frFailures: FailureMessages = {
       + 'dans {wallet}.',
     answer_interrupted: 'La réponse s\'est arrêtée avant la fin. Posez la question de nouveau pour obtenir la '
       + 'réponse complète.',
+    answer_empty: '{account} a terminé sans réponse. Posez la question de nouveau.',
     site_busy: 'Ce site pose trop de questions à la fois. Patientez un instant, puis réessayez.',
     site_daily_limit: 'Ce site a utilisé l\'IA qu\'il peut utiliser aujourd\'hui. Augmentez sa limite quotidienne '
       + 'dans {wallet}, rubrique Réglages, ou réessayez demain.',

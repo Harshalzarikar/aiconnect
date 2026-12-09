@@ -225,3 +225,26 @@ test('an answer filtered to no text after its tool ran shows it stopped, and Ask
   chat.dropFailedTurn();
   assert.deepEqual(turns(), []);
 });
+
+test('a finished answer with output tokens and no tool call says the account gave none', async () => {
+  const session: ProviderSession = {
+    providerId: 'aiwallet',
+    model: 'm',
+    chat: async () => ({
+      message: { role: 'assistant', content: '' },
+      finishReason: 'stop',
+      model: 'm',
+      usage: { inputTokens: 511, outputTokens: 17, cachedInputTokens: 0 },
+    }),
+  };
+  const tools: ToolSource = {
+    listTools: async () => [{ name: 'search_books', description: 'Search the books', inputSchema: { type: 'object' } }],
+    callTool: async () => 'Piranesi',
+  };
+  connect(session);
+  const chat = useAiChat({ system: 'You answer about books.', tools });
+  await chat.send('A calm book for tonight');
+  assert.deepEqual(cells.values[6], {
+    text: 'Claude finished without an answer. Ask again.', code: 'answer_empty',
+  });
+});

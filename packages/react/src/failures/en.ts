@@ -22,6 +22,7 @@ export const enFailures: FailureMessages = {
     model_unavailable: '{account} does not offer this model. Choose another model for this site in {wallet}.',
     provider_refused: '{account} could not answer this question. Try again, or choose another account in {wallet}.',
     answer_interrupted: 'The answer stopped before the end. Ask again to get the whole answer.',
+    answer_empty: '{account} finished without an answer. Ask again.',
     site_busy: 'This site is asking too many questions at once. Wait a moment, then try again.',
     site_daily_limit: 'This site has used the AI it may use today. Raise its daily limit in {wallet}\'s settings, or '
       + 'try again tomorrow.',
