@@ -163,16 +163,31 @@ function refuseEmptyAnswer(run: ConversationRun, { message, finishReason }: Chat
 }
 
 // The tool's answer, or the run's stop as soon as the visitor stops the answer. A source that ignores the
-// signal keeps its request running, and its late answer is dropped.
+// signal keeps its request running, and its late answer is dropped. A signal that is already stopped
+// rejects at once: listening for a later abort would never hear it, and a request that never settles
+// would hang the answer.
 function untilStopped<T>(work: Promise<T>, signal: AbortSignal | undefined): Promise<T> {
   if (!signal) {
     return work;
   }
-  return new Promise<T>((resolve, reject) => {
+  const outcome = new Promise<T>((resolve, reject) => {
     const stop = () => reject(signal.reason);
+    if (signal.aborted) {
+      stop();
+      return;
+    }
     signal.addEventListener('abort', stop, { once: true });
+    if (signal.aborted) {
+      signal.removeEventListener('abort', stop);
+      stop();
+      return;
+    }
     work.then(resolve, reject).finally(() => signal.removeEventListener('abort', stop));
   });
+  // The caller hears the stop. A request that then rejects, or that already had, is dropped, so it
+  // does not surface as an unhandled rejection.
+  work.catch(() => {});
+  return outcome;
 }
 
 // Runs one call with the run's signal. A failing tool answers the model with a tool error, while a stopped
@@ -249,8 +264,12 @@ export async function runConversation(options: ConversationOptions): Promise<Cha
   let catalog: Promise<ToolDefinition[]> | undefined;
 
   for (let step = 0; step < maxSteps; step += 1) {
-    // The last step offers no tools, so the model has to conclude.
-    const offered = tools && step < maxSteps - 1 ? await (catalog ??= tools.listTools()) : undefined;
+    run.signal?.throwIfAborted();
+    // The last step offers no tools, so the model has to conclude. Stop while the catalog is still
+    // loading ends the answer then, including a stop that landed before that request started.
+    const offered = tools && step < maxSteps - 1
+      ? await untilStopped(catalog ??= tools.listTools(), run.signal)
+      : undefined;
     const response = await askModel(run, offered);
     refuseCutToolCalls(response);
     const { message } = response;

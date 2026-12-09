@@ -246,6 +246,48 @@ test('stopping a conversation while a tool hangs ends it at once, with no tool r
   assert.equal(session.requests.length, 1);
 });
 
+test('a conversation that is already stopped never reads the tool catalog', async () => {
+  const controller = new AbortController();
+  controller.abort();
+  let listed = false;
+  const hanging: ToolSource = { ...tools, listTools: () => {
+    listed = true;
+    return new Promise(() => {});
+  } };
+  const session = scriptedSession([{ role: 'assistant', content: 'Try Piranesi.' }]);
+  await assert.rejects(runConversation({
+    session, tools: hanging, signal: controller.signal, messages: [{ role: 'user', content: 'x' }],
+  }), (error) => (error as Error).name === 'AbortError');
+  assert.equal(listed, false);
+  assert.equal(session.requests.length, 0);
+});
+
+test('stopping before the tool catalog is read ends it at once, with no model request', async () => {
+  const controller = new AbortController();
+  const hanging: ToolSource = { ...tools, listTools: () => {
+    controller.abort();
+    return new Promise(() => {});
+  } };
+  const session = scriptedSession([{ role: 'assistant', content: 'Try Piranesi.' }]);
+  await assert.rejects(runConversation({
+    session, tools: hanging, signal: controller.signal, messages: [{ role: 'user', content: 'x' }],
+  }), (error) => (error as Error).name === 'AbortError');
+  assert.equal(session.requests.length, 0);
+});
+
+test('stopping while the tool catalog is loading ends it at once, with no model request', async () => {
+  const controller = new AbortController();
+  const hanging: ToolSource = { ...tools, listTools: () => {
+    queueMicrotask(() => controller.abort());
+    return new Promise(() => {});
+  } };
+  const session = scriptedSession([{ role: 'assistant', content: 'Try Piranesi.' }]);
+  await assert.rejects(runConversation({
+    session, tools: hanging, signal: controller.signal, messages: [{ role: 'user', content: 'x' }],
+  }), (error) => (error as Error).name === 'AbortError');
+  assert.equal(session.requests.length, 0);
+});
+
 test('a tool that rejects because the conversation stopped ends it, with no tool error', async () => {
   const controller = new AbortController();
   const cancelled: ToolSource = { ...tools, callTool: (_name, _args, options) => new Promise<string>((_, reject) => {
