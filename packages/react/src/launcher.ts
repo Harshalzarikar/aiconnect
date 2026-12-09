@@ -3,7 +3,7 @@
 // Components' loader draws the same ones before the chat's script arrives, so a page shows one button
 // before and after. The module holds no React, which keeps the loader small.
 
-export type LauncherLocale = 'en' | 'fr' | 'he' | 'ar' | 'zh';
+export type LauncherLocale = 'en' | 'fr' | 'it' | 'he' | 'ar' | 'zh';
 
 export interface LauncherMessages {
   dir: 'ltr' | 'rtl';
@@ -30,6 +30,13 @@ export const builtInLauncherMessages: Record<LauncherLocale, LauncherMessages> =
     pageTitle: 'Mode IA',
     openChat: 'Ouvrir la conversation',
     closeChat: 'Fermer la conversation',
+  },
+  it: {
+    dir: 'ltr',
+    title: 'Chiedi all\'IA',
+    pageTitle: 'Modalità IA',
+    openChat: 'Apri la chat',
+    closeChat: 'Chiudi la chat',
   },
   he: {
     dir: 'rtl',

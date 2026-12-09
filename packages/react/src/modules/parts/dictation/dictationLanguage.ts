@@ -7,6 +7,7 @@ import type { Locale } from '../../../pickerMessages.ts';
 const DEFAULT_REGIONS: Record<Locale, string> = {
   en: 'en-US',
   fr: 'fr-FR',
+  it: 'it-IT',
   he: 'he-IL',
   ar: 'ar-EG',
   zh: 'zh-CN',

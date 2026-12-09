@@ -10,6 +10,7 @@ import { pendingAnswer, redirectedSignIn, returnToOpener, windowMark, withAnswer
 const CLOSE_LINES: Record<string, string> = {
   en: 'You are signed in. You can close this window.',
   fr: 'Vous êtes connecté. Vous pouvez fermer cette fenêtre.',
+  it: 'Accesso effettuato. Potete chiudere questa finestra.',
   he: 'התחברתם. אפשר לסגור את החלון הזה.',
   ar: 'تم تسجيل دخولك. يمكنك إغلاق هذه النافذة.',
   zh: '你已登录。可以关闭此窗口。',

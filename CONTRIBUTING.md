@@ -63,7 +63,7 @@ Conventions the existing code keeps, which a pull request should keep too:
 2. A comment explains why the code does something.
 3. A unit test sits beside the file it tests and is named `*.test.ts`. It uses `node:test` and `node:assert/strict`.
 4. The public surface of a package is what its `src/index.ts` exports. A change to it needs the matching change in the reference docs, which a maintainer makes on the website.
-5. A text a visitor reads exists in English, French, Hebrew, Arabic and simplified Chinese. The messages of the connect window and of the modules live in `packages/react/src`.
+5. A text a visitor reads exists in English, French, Italian, Hebrew, Arabic and simplified Chinese. The messages of the connect window and of the modules live in `packages/react/src`.
 
 ## Send a pull request
 

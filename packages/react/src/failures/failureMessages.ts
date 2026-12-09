@@ -12,6 +12,7 @@ import { arFailures } from './ar.ts';
 import { enFailures } from './en.ts';
 import { frFailures } from './fr.ts';
 import { heFailures } from './he.ts';
+import { itFailures } from './it.ts';
 import { zhFailures } from './zh.ts';
 
 export interface FailureMessages {
@@ -27,6 +28,7 @@ export interface FailureMessages {
 export const builtInFailureMessages: Record<Locale, FailureMessages> = {
   en: enFailures,
   fr: frFailures,
+  it: itFailures,
   he: heFailures,
   ar: arFailures,
   zh: zhFailures,

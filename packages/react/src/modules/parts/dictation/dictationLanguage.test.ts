@@ -9,5 +9,6 @@ test('takes the region of the visitor\'s own language', () => {
 
 test('falls to the language\'s most spoken region without one', () => {
   assert.equal(dictationLanguage('fr', ['en-US', 'fr']), 'fr-FR');
+  assert.equal(dictationLanguage('it', ['en-US', 'it']), 'it-IT');
   assert.equal(dictationLanguage('zh', []), 'zh-CN');
 });

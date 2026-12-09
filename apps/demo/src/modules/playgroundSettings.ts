@@ -15,6 +15,7 @@ export const FORMS = [
 export const LANGUAGES: { id: Locale; label: string }[] = [
   { id: 'en', label: 'English' },
   { id: 'fr', label: 'Français' },
+  { id: 'it', label: 'Italiano' },
   { id: 'he', label: 'עברית' },
   { id: 'ar', label: 'العربية' },
   { id: 'zh', label: '中文' },

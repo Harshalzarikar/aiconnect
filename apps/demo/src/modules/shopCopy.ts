@@ -51,6 +51,17 @@ export const SHOP_COPY: Record<Locale, ShopCopy> = {
       'Une aventure de moins de 320 pages'],
     toolLabels: { [SEARCH_BOOKS]: 'Recherche dans le catalogue' },
   },
+  it: {
+    shopName: 'Libreria',
+    heading: 'Libri per ogni umore',
+    lede: 'Dite alla libreria come vi sentite stasera e la vostra IA trova il libro nel nostro catalogo.',
+    shelf: 'Sullo scaffale',
+    pages: (count) => `${count} pagine`,
+    intro: 'Che cosa vi va di leggere?',
+    suggestions: ['Un libro calmo per stasera', 'Qualcosa di divertente e di speranza',
+      'Un\'avventura sotto le 320 pagine'],
+    toolLabels: { [SEARCH_BOOKS]: 'Ricerca nel catalogo' },
+  },
   he: {
     shopName: 'חנות ספרים',
     heading: 'ספרים לכל מצב רוח',

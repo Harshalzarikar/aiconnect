@@ -168,6 +168,58 @@ const frModules: ModuleMessages = {
   credit: 'Fonctions IA fournies par TensorPass',
 };
 
+const itModules: ModuleMessages = {
+  ...builtInLauncherMessages.it,
+  intro: 'Che cosa volete sapere?',
+  placeholder: 'Fate una domanda',
+  searchPlaceholder: 'Cercate o fate una domanda',
+  searchLabel: 'Chiedete a questo sito',
+  suggestionsLabel: 'Domande suggerite',
+  send: 'Invia',
+  stop: 'Interrompi',
+  stopped: 'Risposta interrotta',
+  newChat: 'Nuova chat',
+  close: 'Chiudi',
+  clear: 'Cancella',
+  question: 'La vostra domanda',
+  answersWith: 'Risponde con',
+  thinking: 'Sto pensando',
+  toolRunning: 'in corso',
+  toolDone: 'fatto',
+  toolFailed: 'Non riuscito',
+  connect: 'Collegate la vostra IA',
+  pendingText: 'La vostra domanda è pronta. Collegate la vostra IA per vedere la risposta.',
+  retry: 'Riprova',
+  guardQuestion: 'Questa chat risponde alle domande sul sito. Chiedete ciò che cercate qui.',
+  guardAnswer: 'Questa risposta è stata trattenuta perché infrangeva le regole del sito. Provate a chiedere in un '
+    + 'altro modo.',
+  attach: 'Allega file',
+  attachDrop: 'Rilasciate per allegare',
+  attachRefusedType: 'Questo tipo di file non si può allegare. Scegliete un altro file.',
+  attachRefusedSize: 'Troppo grande per allegarlo. I file di una domanda restano sotto {size}.',
+  attachRefusedCount: 'Una domanda accetta al massimo {count} file.',
+  attachUnreadable: 'Il browser non ha potuto leggere {name}. Allegate di nuovo il file, o sceglietene un altro.',
+  attachmentRemove: 'Rimuovi {name}',
+  attachmentReading: 'Lettura',
+  imageUnread: 'Non letto da {account}',
+  unreadPages: 'Immagini o pagine non inviate a {account}, che non le legge: {count}.',
+  dictate: 'Detta',
+  dictating: 'In ascolto',
+  transcribing: 'Scrivo le vostre parole',
+  dictationCancel: 'Annulla',
+  dictationStop: 'Fatto',
+  micDenied: 'Consentite il microfono per questo sito nella barra degli indirizzi del browser, poi riprovate.',
+  dictationFailed: 'La dettatura non è andata a buon fine. Scrivete la domanda o riprovate.',
+  dictationLimit: 'Questo sito ha usato i minuti di dettatura di oggi. Scrivete la domanda.',
+  openImage: 'Apri l\'immagine',
+  imageOf: 'Immagine {index} di {count}',
+  previousImage: 'Immagine precedente',
+  nextImage: 'Immagine successiva',
+  copyCode: 'Copia il codice',
+  codeCopied: 'Copiato',
+  credit: 'Funzioni IA fornite da TensorPass',
+};
+
 const heModules: ModuleMessages = {
   ...builtInLauncherMessages.he,
   intro: 'מה תרצו לדעת?',
@@ -322,5 +374,5 @@ const zhModules: ModuleMessages = {
 };
 
 export const builtInModuleMessages: Record<Locale, ModuleMessages> = {
-  en: enModules, fr: frModules, he: heModules, ar: arModules, zh: zhModules,
+  en: enModules, fr: frModules, it: itModules, he: heModules, ar: arModules, zh: zhModules,
 };

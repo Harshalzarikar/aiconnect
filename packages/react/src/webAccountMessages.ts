@@ -93,6 +93,36 @@ const fr: WebAccountMessages = {
   },
 };
 
+const it: WebAccountMessages = {
+  offerTitle: 'Oppure usate un account qui',
+  signInWith: 'Accedi con {account}',
+  signingInTitle: 'Continuate nella finestra di {account}',
+  signingInText: 'Accedete lì. Questa pagina continua da sola.',
+  cancel: 'Annulla',
+  answers: { tensorpass: 'Il vostro piano TensorPass risponde', openrouter: 'Il vostro account OpenRouter risponde' },
+  storedText: 'Questo sito conserva l\'accesso in questo browser e gli script del sito possono leggerlo. '
+    + 'L\'estensione AI Wallet tiene i suoi account fuori dalla portata dei siti.',
+  signOut: 'Esci',
+  failures: {
+    declined: 'Avete annullato l\'accesso a {account}.',
+    failed: '{account} non ha completato l\'accesso. Riprovate.',
+    expired: 'L\'accesso a {account} ha richiesto troppo tempo. Riprovate.',
+  },
+  activeKey: {
+    text: 'Siete usciti da questo sito. La chiave {account} funziona finché non la eliminate.',
+    link: 'Elimina la chiave su {account}',
+  },
+  plan: {
+    title: 'Il vostro account TensorPass non ha ancora un piano',
+    text: 'Scegliete un piano per avere la risposta qui. La domanda resta e riceve risposta quando il piano è '
+      + 'attivo.',
+    choose: 'Scegli {plan}',
+    perMonth: '{price} al mese',
+    waiting: 'Finite nella scheda TensorPass. Questa chat risponde quando il piano è attivo.',
+    failed: 'TensorPass non ha inviato i suoi piani. Riprovate.',
+  },
+};
+
 const he: WebAccountMessages = {
   offerTitle: 'או השתמשו כאן בחשבון',
   signInWith: 'התחברות עם {account}',
@@ -179,7 +209,7 @@ const zh: WebAccountMessages = {
   },
 };
 
-export const builtInWebMessages: Record<Locale, WebAccountMessages> = { en, fr, he, ar, zh };
+export const builtInWebMessages: Record<Locale, WebAccountMessages> = { en, fr, it, he, ar, zh };
 
 // A message with the account's name in place of `{account}`.
 export function withAccount(message: string, accountName: string): string {
