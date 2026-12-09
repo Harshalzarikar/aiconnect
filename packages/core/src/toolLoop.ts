@@ -162,9 +162,9 @@ function refuseEmptyAnswer(run: ConversationRun, { message, finishReason }: Chat
   }
 }
 
-// The tool's answer, or the run's stop as soon as the visitor stops the answer. A source that ignores the
-// signal keeps its request running, and its late answer is dropped. A signal that is already stopped
-// rejects at once: listening for a later abort would never hear it, and a request that never settles
+// The tool's answer or the tool catalog, or the run's stop as soon as the visitor stops the answer. A source
+// that ignores the signal keeps its request running, and its late answer is dropped. A signal that is already
+// stopped rejects at once: listening for a later abort would never hear it, and a request that never settles
 // would hang the answer.
 function untilStopped<T>(work: Promise<T>, signal: AbortSignal | undefined): Promise<T> {
   if (!signal) {
@@ -266,9 +266,10 @@ export async function runConversation(options: ConversationOptions): Promise<Cha
   for (let step = 0; step < maxSteps; step += 1) {
     run.signal?.throwIfAborted();
     // The last step offers no tools, so the model has to conclude. Stop while the catalog is still
-    // loading ends the answer then, including a stop that landed before that request started.
+    // loading ends the answer then, including a stop that landed before that request started. The source
+    // receives the signal, so a reading that listens for it can cancel.
     const offered = tools && step < maxSteps - 1
-      ? await untilStopped(catalog ??= tools.listTools(), run.signal)
+      ? await untilStopped(catalog ??= tools.listTools({ signal: run.signal }), run.signal)
       : undefined;
     const response = await askModel(run, offered);
     refuseCutToolCalls(response);

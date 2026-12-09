@@ -275,9 +275,11 @@ test('stopping before the tool catalog is read ends it at once, with no model re
   assert.equal(session.requests.length, 0);
 });
 
-test('stopping while the tool catalog is loading ends it at once, with no model request', async () => {
+test('stopping a conversation while the tool catalog hangs ends it at once, before the model is asked', async () => {
   const controller = new AbortController();
-  const hanging: ToolSource = { ...tools, listTools: () => {
+  let catalogSignal: AbortSignal | undefined;
+  const hanging: ToolSource = { ...tools, listTools: (options) => {
+    catalogSignal = options?.signal;
     queueMicrotask(() => controller.abort());
     return new Promise(() => {});
   } };
@@ -286,6 +288,8 @@ test('stopping while the tool catalog is loading ends it at once, with no model 
     session, tools: hanging, signal: controller.signal, messages: [{ role: 'user', content: 'x' }],
   }), (error) => (error as Error).name === 'AbortError');
   assert.equal(session.requests.length, 0);
+  // The source gets the run's signal, so an MCP source cancels its request for the list.
+  assert.equal(catalogSignal?.aborted, true);
 });
 
 test('a tool that rejects because the conversation stopped ends it, with no tool error', async () => {
