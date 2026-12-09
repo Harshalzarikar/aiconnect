@@ -5,10 +5,11 @@
 // tensorpass.app that carries the page's address. On Android, Chrome and the other Chromium browsers use the
 // TensorPass app on the phone over the local connection (localConnection/), and Firefox adds the wallet from
 // Firefox Add-ons. A web view inside another app, which neither hands over nor takes an extension, and any
-// other Android browser keep the wallet's page. An iPad takes the iPhone's route, also when it presents itself
-// as a Mac, as iPadOS does by default since version 13.
+// other Android browser keep the wallet's page. An Android browser that asks for desktop sites keeps its
+// Android route. An iPad takes the iPhone's route, also when it presents itself as a Mac, as iPadOS does by
+// default since version 13.
 
-import { browserOf, walletInstallUrl, visitorSignals } from './visitorBrowser.ts';
+import { ANDROID_PLATFORM, browserOf, walletInstallUrl, visitorSignals } from './visitorBrowser.ts';
 import type { BrowserSignals, VisitorBrowser } from './visitorBrowser.ts';
 
 export type WalletRoute =
@@ -39,16 +40,13 @@ export type AndroidBrowser = 'chromium' | 'firefox' | 'webview' | 'other';
 const ANDROID = /\bAndroid\b/;
 // The token Android's WebView adds inside the parentheses of the Chrome it runs on.
 const ANDROID_WEBVIEW = /;\s*wv\)/;
-// Chrome on Android with Desktop site on, which large tablets turn on by default, drops the Android token
-// and claims `X11; Linux x86_64`. `navigator.platform` still names the ARM CPU. A Linux computer names the
-// same CPU in both places, so an x86 touch laptop and an ARM machine with no touch screen stay on the
-// desktop route.
-const LINUX_DESKTOP_CLAIM = /\(X11;\s*Linux x86_64\)/;
-const ARM_CPU = /\b(?:armv7l|armv8l|aarch64)\b/i;
 
-/** The Android browser the user agent names, or null for any other device. */
-export function androidBrowserOf(userAgent: string): AndroidBrowser | null {
-  if (!ANDROID.test(userAgent)) {
+/**
+ * The Android browser the user agent names, or the one that asks for desktop sites and gives itself away by
+ * its frozen `navigator.platform` (`ANDROID_PLATFORM`), or null for any other device.
+ */
+export function androidBrowserOf(userAgent: string, platform = ''): AndroidBrowser | null {
+  if (!ANDROID.test(userAgent) && platform !== ANDROID_PLATFORM) {
     return null;
   }
   if (/\bFirefox\//.test(userAgent)) {
@@ -98,18 +96,9 @@ export function safariLink(pageUrl: string): string | null {
   return /^https?:\/\//.test(pageUrl) ? `x-safari-${pageUrl}` : null;
 }
 
-// Chrome on Android presenting a desktop site: an ARM platform and more than one touch point, the same
-// count that tells an iPad from a Mac. The user agent itself has no Android token.
-function chromeAndroidAsDesktop(signals: BrowserSignals): boolean {
-  return LINUX_DESKTOP_CLAIM.test(signals.userAgent)
-    && /\bChrome\/\d/.test(signals.userAgent)
-    && ARM_CPU.test(signals.platform ?? '')
-    && (signals.touchPoints ?? 0) > 1;
-}
-
 /** Where a visitor with these signals, on the page at `pageUrl`, gets AI Wallet. */
 export function walletRouteOf(signals: BrowserSignals, pageUrl: string): WalletRoute {
-  const android = androidBrowserOf(signals.userAgent) ?? (chromeAndroidAsDesktop(signals) ? 'chromium' : null);
+  const android = androidBrowserOf(signals.userAgent, signals.platform);
   if (android) {
     return androidRoute(android);
   }
