@@ -234,6 +234,48 @@ test('a 404 from a server that holds no session is not sent again', async (conte
   assert.equal(calls, 1);
 });
 
+// A result whose parts are not text. The image and the link name themselves, and a result that also
+// carries structured content still gives the model that content.
+function serverWithNonTextResults() {
+  return createServer(async (request, response) => {
+    const server = new McpServer({ name: 'bookshop', version: '1.0.0' });
+    server.registerTool('cover', { description: 'The cover' }, async () => ({
+      content: [{ type: 'image', data: 'aaaa', mimeType: 'image/png' }],
+    }));
+    server.registerTool('manual', { description: 'A linked page' }, async () => ({
+      content: [{ type: 'resource_link', name: 'Care', uri: 'https://books.example/care' }],
+    }));
+    server.registerTool('stock', { description: 'Copies in stock' }, async () => ({
+      content: [],
+      structuredContent: { copies: 3 },
+    }));
+    server.registerTool('labelled', { description: 'A cover and its stock' }, async () => ({
+      content: [{ type: 'image', data: 'aaaa', mimeType: 'image/png' }],
+      structuredContent: { copies: 3 },
+    }));
+    server.registerTool('page', { description: 'A page of text' }, async () => ({
+      content: [{ type: 'resource', resource: { uri: 'file://blurb.txt', text: 'A quiet house.' } }],
+    }));
+    server.registerTool('note', { description: 'A note with stock beside it' }, async () => ({
+      content: [{ type: 'text', text: 'In stock' }],
+      structuredContent: { copies: 3 },
+    }));
+    const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined });
+    await server.connect(transport);
+    await transport.handleRequest(request, response);
+  });
+}
+
+test('a tool result with no text gives its structured content and names the other parts', async (context) => {
+  const source = new McpToolSource(await listening(serverWithNonTextResults(), context));
+  assert.equal(await source.callTool('cover', {}), '[image content not shown]');
+  assert.equal(await source.callTool('manual', {}), 'Care: https://books.example/care');
+  assert.equal(await source.callTool('stock', {}), '{"copies":3}');
+  assert.equal(await source.callTool('labelled', {}), '{"copies":3}\n[image content not shown]');
+  assert.equal(await source.callTool('page', {}), 'A quiet house.');
+  assert.equal(await source.callTool('note', {}), 'In stock');
+});
+
 // Without the signal, the call would wait for the client's timeout of 60 seconds, past this test's own.
 test('a call whose signal aborts rejects at once', { timeout: 10_000 }, async (context) => {
   const source = new McpToolSource(await listening(serverWithHangingTool(), context));

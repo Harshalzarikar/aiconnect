@@ -56,9 +56,37 @@ function endConnection(connection: Connection): void {
   closeIfDone(connection);
 }
 
-interface TextContent {
+// One part of a tool result. Text and an embedded resource carry words the model can read. An image,
+// audio, or a link does not, so those parts are named instead of being dropped.
+interface ResultPart {
   type: string;
   text?: string;
+  name?: string;
+  uri?: string;
+  resource?: { uri?: string; text?: string };
+}
+
+// The words a part holds. An empty text part holds none, so it does not hide a structured result.
+function textOf(part: ResultPart): string | undefined {
+  if (part.type === 'text') {
+    return part.text || undefined;
+  }
+  return part.type === 'resource' ? part.resource?.text || undefined : undefined;
+}
+
+// A part that holds no words, named so the model is told it was there. A resource with text is read
+// as text, so it is not named twice.
+function noteOf(part: ResultPart): string | undefined {
+  if (textOf(part)) {
+    return undefined;
+  }
+  if (part.type === 'resource_link') {
+    return `${part.name ?? 'resource'}: ${part.uri ?? ''}`;
+  }
+  if (part.type === 'resource') {
+    return `[resource ${part.resource?.uri ?? ''}]`;
+  }
+  return part.type === 'text' ? undefined : `[${part.type} content not shown]`;
 }
 
 export class McpToolSource implements ToolSource {
@@ -133,10 +161,14 @@ export class McpToolSource implements ToolSource {
   // A stopped answer aborts the call's request, which rejects at once in place of the client's timeout.
   async callTool(name: string, args: Record<string, unknown>, { signal }: ToolCallOptions = {}): Promise<string> {
     const result = await this.request((client) => client.callTool({ name, arguments: args }, { signal }));
-    const text = (result.content as TextContent[])
-      .filter((part) => part.type === 'text')
-      .map((part) => part.text)
-      .join('\n');
+    const parts = (result.content ?? []) as ResultPart[];
+    const texts = parts.map(textOf).filter((line): line is string => line !== undefined);
+    // A result that has text is read as that text, as before. A result with no text at all gives the
+    // model its structured content, and still names any image, audio, or link so that content is not
+    // the only thing the model is told about.
+    const structured = result.structuredContent === undefined ? '' : JSON.stringify(result.structuredContent);
+    const notes = parts.map(noteOf).filter((line): line is string => line !== undefined);
+    const text = texts.length ? texts.join('\n') : [structured, ...notes].filter(Boolean).join('\n');
     return result.isError ? toolError(text) : text;
   }
 }
