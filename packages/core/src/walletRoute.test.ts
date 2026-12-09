@@ -94,6 +94,23 @@ test('Firefox for Android adds the wallet from Firefox Add-ons, and a web view k
   assert.equal(androidBrowserOf(MAC), null);
 });
 
+test('Chrome on Android with Desktop site on uses the TensorPass app, told apart by its ARM platform', () => {
+  const desktopSite = 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) '
+    + 'Chrome/158.0.0.0 Safari/537.36';
+  const phone = { brands: ['Chromium', 'Google Chrome'], mobile: false, touchPoints: 5 };
+  for (const platform of ['Linux armv8l', 'Linux armv7l', 'Linux aarch64']) {
+    assert.equal(androidBrowserOf(desktopSite), null, platform);
+    const route = walletRouteOf(signals(desktopSite, { ...phone, platform }), PAGE);
+    assert.deepEqual(route, { kind: 'androidApp' }, platform);
+  }
+  // A touch Linux laptop names an x86 CPU in platform. An ARM computer has one touch point or none.
+  const laptop = walletRouteOf(signals(desktopSite, { ...phone, platform: 'Linux x86_64' }), PAGE);
+  assert.deepEqual(laptop, { kind: 'install', browser: 'chrome', url: WALLET_STORES.chromeWebStore.url });
+  for (const touchPoints of [0, 1]) {
+    assert.equal(walletRouteOf(signals(desktopSite, { touchPoints, platform: 'Linux armv8l' }), PAGE).kind, 'install');
+  }
+});
+
 test('computers keep the wallet\'s install address for their browser', () => {
   assert.deepEqual(walletRouteOf(signals(`${MAC} Version/27.2 Safari/605.1.15`), PAGE), {
     kind: 'install', browser: 'safari', url: 'https://tensorpass.app/wallet?browser=safari',

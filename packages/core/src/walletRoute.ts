@@ -39,6 +39,12 @@ export type AndroidBrowser = 'chromium' | 'firefox' | 'webview' | 'other';
 const ANDROID = /\bAndroid\b/;
 // The token Android's WebView adds inside the parentheses of the Chrome it runs on.
 const ANDROID_WEBVIEW = /;\s*wv\)/;
+// Chrome on Android with Desktop site on, which large tablets turn on by default, drops the Android token
+// and claims `X11; Linux x86_64`. `navigator.platform` still names the ARM CPU. A Linux computer names the
+// same CPU in both places, so an x86 touch laptop and an ARM machine with no touch screen stay on the
+// desktop route.
+const LINUX_DESKTOP_CLAIM = /\(X11;\s*Linux x86_64\)/;
+const ARM_CPU = /\b(?:armv7l|armv8l|aarch64)\b/i;
 
 /** The Android browser the user agent names, or null for any other device. */
 export function androidBrowserOf(userAgent: string): AndroidBrowser | null {
@@ -92,9 +98,18 @@ export function safariLink(pageUrl: string): string | null {
   return /^https?:\/\//.test(pageUrl) ? `x-safari-${pageUrl}` : null;
 }
 
+// Chrome on Android presenting a desktop site: an ARM platform and more than one touch point, the same
+// count that tells an iPad from a Mac. The user agent itself has no Android token.
+function chromeAndroidAsDesktop(signals: BrowserSignals): boolean {
+  return LINUX_DESKTOP_CLAIM.test(signals.userAgent)
+    && /\bChrome\/\d/.test(signals.userAgent)
+    && ARM_CPU.test(signals.platform ?? '')
+    && (signals.touchPoints ?? 0) > 1;
+}
+
 /** Where a visitor with these signals, on the page at `pageUrl`, gets AI Wallet. */
 export function walletRouteOf(signals: BrowserSignals, pageUrl: string): WalletRoute {
-  const android = androidBrowserOf(signals.userAgent);
+  const android = androidBrowserOf(signals.userAgent) ?? (chromeAndroidAsDesktop(signals) ? 'chromium' : null);
   if (android) {
     return androidRoute(android);
   }
