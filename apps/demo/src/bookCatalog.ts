@@ -25,6 +25,10 @@ export const BOOKS: Book[] = [
 
 export const SEARCH_BOOKS = 'search_books';
 
+// Every mood the catalog uses, in the order the books first name them. The tool offers only these, so a
+// model asks for cosy, the catalog's spelling, rather than cozy, and the search can match.
+const MOODS = [...new Set(BOOKS.flatMap((book) => book.mood))];
+
 export const BOOK_TOOLS: ToolDefinition[] = [
   {
     name: SEARCH_BOOKS,
@@ -32,7 +36,11 @@ export const BOOK_TOOLS: ToolDefinition[] = [
     inputSchema: {
       type: 'object',
       properties: {
-        mood: { type: 'string', description: 'One mood word, such as calm, funny or adventurous' },
+        mood: {
+          type: 'string',
+          enum: MOODS,
+          description: `One of the catalog's moods: ${MOODS.join(', ')}. Leave it out to search by length only.`,
+        },
         maxPages: { type: 'number' },
       },
     },
