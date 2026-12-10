@@ -208,13 +208,19 @@ export function emails(text: string): Found[] {
 // in its path and query escaped. A model often writes `https://fr.wikipedia.org/wiki/Café` for the
 // `https://fr.wikipedia.org/wiki/Caf%C3%A9` a tool gave, and read as written, the two differed and the answer
 // stopped. The hex of an escape keeps its case, as the browser sends it: folded, `%c3` and `%C3` would pass alike
-// and let the model carry a bit of the conversation in the case of each hex letter. One slash at the end of
-// the address is left out, and one slash at the end of the path, since a site serves the same page with
-// either or without it. `menu/?dish=1` and `menu?dish=1` are that same page, as `menu/` and `menu` are.
-// A second slash in the path stays, so `menu//` and `menu//?dish=1` still differ from `menu` and `menu?dish=1`.
+// and let the model carry a bit of the conversation in the case of each hex letter. The slash that ends the
+// path is left out, since a site serves the same page with it or without it, so `menu/?dish=1` is `menu?dish=1`
+// as `menu/` is `menu`. Only that one slash: a second one in the path, or a slash in the query, which the server
+// receives as written, still differs, so neither a count of slashes nor where they stand carries anything. An
+// empty fragment is left out too, since the browser sends no fragment at all, while `menu#hours` and `menu##`
+// still differ from `menu`.
 function resolved(url: URL): string {
-  const href = url.href.replace(/\/$/, '');
-  return href.replace(/\/(?=[?#])/, '');
+  const page = new URL(url.href);
+  page.pathname = page.pathname.replace(/\/$/, '');
+  if (page.hash === '') {
+    page.hash = '';
+  }
+  return page.href;
 }
 
 const WHOLE_ADDRESS = /^https?:\/\/\S+$/;
