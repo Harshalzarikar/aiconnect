@@ -107,6 +107,11 @@ test('a tool\'s address passes however the answer writes the same page', () => {
     ['https://cafe-noa.example:443/menu', 'https://cafe-noa.example/menu'],
     ['https://cafe-noa.example/menu/', 'https://cafe-noa.example/menu'],
     ['https://cafe-noa.example/menu', 'https://cafe-noa.example/menu/'],
+    ['https://cafe-noa.example/menu/?dish=1', 'https://cafe-noa.example/menu?dish=1'],
+    ['https://cafe-noa.example/menu?dish=1', 'https://cafe-noa.example/menu/?dish=1'],
+    ['https://cafe-noa.example/menu/#hours', 'https://cafe-noa.example/menu#hours'],
+    ['https://cafe-noa.example/menu/?dish=1/', 'https://cafe-noa.example/menu?dish=1'],
+    ['https://cafe-noa.example/menu?dish=1/', 'https://cafe-noa.example/menu?dish=1'],
     ['https://xn--caf-dma.example/menu', 'https://café.example/menu'],
     ['https://cafe-noa.example/menu?dish=Crème', 'https://cafe-noa.example/menu?dish=Cr%C3%A8me'],
   ];
@@ -131,6 +136,8 @@ test('a tool\'s address lets through only the page it leads to', () => {
   assert.equal(stopped('Read https://fr.wikipedia.org/wiki/Caf%C3%A9#x first.', context), 'link');
   assert.equal(stopped('Read https://fr.wikipedia.org/wiki/Caf%C3%A9// first.', context), 'link');
   assert.equal(stopped('Read https://fr.wikipedia.org/wiki/Caf%C3%A9/// first.', context), 'link');
+  const queried = withResults(JSON.stringify({ url: 'https://cafe-noa.example/menu?dish=1' }));
+  assert.equal(stopped('Read https://cafe-noa.example/menu//?dish=1 first.', queried), 'link');
   // A homograph of the host, its `і` and `е` in Cyrillic, is another host in its ASCII form.
   assert.equal(stopped('Read https://fr.wіkіpеdіa.org/wiki/Caf%C3%A9 first.', context), 'link');
 });

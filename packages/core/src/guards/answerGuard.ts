@@ -208,9 +208,14 @@ export function emails(text: string): Found[] {
 // in its path and query escaped. A model often writes `https://fr.wikipedia.org/wiki/Café` for the
 // `https://fr.wikipedia.org/wiki/Caf%C3%A9` a tool gave, and read as written, the two differed and the answer
 // stopped. The hex of an escape keeps its case, as the browser sends it: folded, `%c3` and `%C3` would pass alike
-// and let the model carry a bit of the conversation in the case of each hex letter. One final slash is left out,
-// since a site serves the same page with it or without it, and only one, so a count of slashes carries nothing.
-const resolved = (url: URL) => url.href.replace(/\/$/, '');
+// and let the model carry a bit of the conversation in the case of each hex letter. One slash at the end of
+// the address is left out, and one slash at the end of the path, since a site serves the same page with
+// either or without it. `menu/?dish=1` and `menu?dish=1` are that same page, as `menu/` and `menu` are.
+// A second slash in the path stays, so `menu//` and `menu//?dish=1` still differ from `menu` and `menu?dish=1`.
+function resolved(url: URL): string {
+  const href = url.href.replace(/\/$/, '');
+  return href.replace(/\/(?=[?#])/, '');
+}
 
 const WHOLE_ADDRESS = /^https?:\/\/\S+$/;
 
