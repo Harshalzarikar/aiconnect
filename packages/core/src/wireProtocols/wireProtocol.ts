@@ -4,7 +4,9 @@
 
 import { dataUrl, inlineData, isTextFile, PDF_TYPE } from '../chatContent.ts';
 import { parseToolArguments } from '../toolArguments.ts';
-import type { ChatRequest, ChatResponse, ContentPart, FilePart, JsonSchema } from '../types.ts';
+import type {
+  ChatRequest, ChatResponse, ContentPart, FilePart, JsonSchema, ToolChoice, ToolDefinition,
+} from '../types.ts';
 import { WalletRequestError } from '../walletProvider.ts';
 import type { EventWriter } from './eventStream.ts';
 import type { WalletAnswer } from './walletAnswer.ts';
@@ -56,6 +58,24 @@ export function errorType(status: number): string {
 
 export function unsupported(what: string): WalletRequestError {
   return new WalletRequestError(`AI Wallet does not take ${what}`, 400);
+}
+
+// OpenAI's `allowed_tools` names the functions the model may call, and whether it must call one.
+// One required name becomes that tool, since the shared tool choice can name one tool, not several.
+// Several required names stay required, and `auto` stays `auto`. Any other mode is refused.
+export function allowedToolChoice(mode: string | undefined, names: string[]): ToolChoice {
+  if (mode === 'auto') {
+    return 'auto';
+  }
+  if (mode === 'required') {
+    return names.length === 1 ? { name: names[0] } : 'required';
+  }
+  throw unsupported('a allowed_tools tool choice');
+}
+
+// The declared tools the allowed list names. A name that was not declared is left out.
+export function offeredTools(tools: ToolDefinition[] | undefined, names: string[]): ToolDefinition[] | undefined {
+  return tools?.filter((tool) => names.includes(tool.name));
 }
 
 // A file an SDK attached as a `data:` URL: a PDF or a text file, the files the chat format carries. Its URL goes on

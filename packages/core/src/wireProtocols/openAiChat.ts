@@ -11,7 +11,8 @@ import type { WalletRequestError } from '../walletProvider.ts';
 import type { EventWriter } from './eventStream.ts';
 import type { WalletAnswer } from './walletAnswer.ts';
 import {
-  EMPTY_PARAMETERS, errorType, filePart, requestToolArguments, toolNameOf, unsupported, userContent,
+  EMPTY_PARAMETERS, allowedToolChoice, errorType, filePart, offeredTools, requestToolArguments, toolNameOf,
+  unsupported, userContent,
 } from './wireProtocol.ts';
 import type { AnswerContext, WireProtocol, WireRequest } from './wireProtocol.ts';
 
@@ -48,7 +49,11 @@ interface WireFormat {
 interface ChatBody {
   messages?: WireMessage[];
   tools?: WireTool[];
-  tool_choice?: string | { type?: string; function?: { name?: string } } | null;
+  tool_choice?: string | {
+    type?: string;
+    function?: { name?: string };
+    allowed_tools?: { mode?: string; tools?: unknown[] };
+  } | null;
   response_format?: WireFormat;
   max_tokens?: number;
   max_completion_tokens?: number;
@@ -143,6 +148,29 @@ function readToolChoice(choice: ChatBody['tool_choice']): ToolChoice | undefined
   return { name: choice.function.name };
 }
 
+// `allowed_tools` limits the calls the model may make to those functions, so the model is offered only
+// them. A list that is missing, empty or not functions is refused, as a bare `allowed_tools` choice is.
+function restrictToAllowed(choice: ChatBody['tool_choice'], tools: ToolDefinition[] | undefined) {
+  if (!choice || typeof choice !== 'object' || choice.type !== 'allowed_tools') {
+    return undefined;
+  }
+  const listed = choice.allowed_tools?.tools ?? [];
+  if (listed.length === 0) {
+    throw unsupported('a allowed_tools tool choice');
+  }
+  const names = listed.map((entry) => {
+    const tool = entry as { type?: string; function?: { name?: string } };
+    if (tool?.type !== 'function' || !tool.function?.name) {
+      throw unsupported('a allowed_tools tool choice');
+    }
+    return tool.function.name;
+  });
+  return {
+    tools: offeredTools(tools, names),
+    toolChoice: allowedToolChoice(choice.allowed_tools?.mode, names),
+  };
+}
+
 function readFormat(format?: WireFormat): ResponseFormat | undefined {
   if (!format || format.type === 'text') {
     return undefined;
@@ -155,16 +183,18 @@ function read(body: Record<string, unknown>): WireRequest {
   if ((chat.n ?? 1) > 1) {
     throw unsupported('several choices per request');
   }
+  const tools = readTools(chat.tools);
+  const allowed = restrictToAllowed(chat.tool_choice, tools);
   return {
     request: {
       messages: readMessages(chat.messages ?? []),
-      tools: readTools(chat.tools),
+      tools: allowed?.tools ?? tools,
       options: {
         maxTokens: chat.max_completion_tokens ?? chat.max_tokens,
         temperature: chat.temperature,
         topP: chat.top_p,
         stop: typeof chat.stop === 'string' ? [chat.stop] : chat.stop,
-        toolChoice: readToolChoice(chat.tool_choice),
+        toolChoice: allowed?.toolChoice ?? readToolChoice(chat.tool_choice),
         responseFormat: readFormat(chat.response_format),
       },
     },
