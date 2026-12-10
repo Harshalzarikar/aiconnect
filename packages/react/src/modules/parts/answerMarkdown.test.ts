@@ -360,11 +360,12 @@ test('a fence under a list item loses its indentation, and the numbered steps af
   const blocks = answerBlocks('1. Install:\n   ```bash\n   npm install\n     --save\n   ```\n'
     + '2. Mount the chat\n3. Ask');
   assert.deepEqual(blocks, [
-    { kind: 'list', ordered: true, start: 1, items: [[{ kind: 'text', text: 'Install:' }]] },
+    { kind: 'list', ordered: true, start: 1, items: [[{ kind: 'text', text: 'Install:' }]], dir: 'ltr' },
     { kind: 'code', language: 'bash', text: 'npm install\n  --save' },
     {
       kind: 'list', ordered: true, start: 2,
       items: [[{ kind: 'text', text: 'Mount the chat' }], [{ kind: 'text', text: 'Ask' }]],
+      dir: 'ltr',
     },
   ]);
 });
