@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { WALLET_STORES } from './visitorBrowser.ts';
-import { androidBrowserOf, iosBrowserOf, walletRouteOf } from './walletRoute.ts';
+import { androidBrowserOf, iosBrowserOf, questionOnPage, walletRouteOf } from './walletRoute.ts';
 import type { BrowserSignals } from './visitorBrowser.ts';
 
 const PAGE = 'https://shop.example/books?q=sea&lang=fr#top';
@@ -181,4 +181,17 @@ test('an iPad that presents itself as a Mac takes the iPhone\'s route, told apar
     assert.equal(walletRouteOf(signals(safari, { touchPoints }), PAGE).kind, 'install');
   }
   assert.deepEqual(iosBrowserOf(`${IPAD_17} CriOS/142.0 Mobile/15E148 Safari/604.1`), { safari: false, version: 17 });
+});
+
+test('a question typed before the hand over rides in the page fragment and keeps the page\'s own fragment', () => {
+  const route = walletRouteOf(signals(CHROME_IOS), PAGE, 'What is SKU-12?');
+  assert.equal(route.kind, 'iphoneBrowser');
+  if (route.kind !== 'iphoneBrowser') {
+    return;
+  }
+  const carried = `${PAGE}&aiconnect-question=${encodeURIComponent('What is SKU-12?')}`;
+  assert.equal(route.safariUrl, `x-safari-${carried}`);
+  assert.equal(new URL(route.appUrl).searchParams.get('url'), carried);
+  assert.equal(questionOnPage(carried), 'What is SKU-12?');
+  assert.equal(questionOnPage(PAGE), null);
 });

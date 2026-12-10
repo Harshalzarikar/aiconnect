@@ -5,7 +5,7 @@
 // web account starts the conversation again from the connection step.
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { WalletRequestError } from '@tensorpass/aiconnect';
+import { takeCarriedQuestion, WalletRequestError } from '@tensorpass/aiconnect';
 import type { ConnectionState, GuardPolicy, ToolSource } from '@tensorpass/aiconnect';
 import { useAiConnect } from '../../AiConnectProvider.tsx';
 import { useAiChat } from '../../useAiChat.ts';
@@ -72,7 +72,8 @@ function usePendingQuestion(send: (question: AskedQuestion) => Promise<void>) {
   const keep = useCallback((question: AskedQuestion | null) => {
     pending.current = question;
     setPendingQuestion(question);
-  }, []);
+    client.carryQuestion(question?.text ?? '');
+  }, [client]);
 
   useEffect(() => client.subscribe((next) => {
     const question = pending.current;
@@ -106,6 +107,17 @@ function usePendingQuestion(send: (question: AskedQuestion) => Promise<void>) {
       connectAfterCheck.current = true;
     }
   }, [client, keep, send]);
+
+  // A hand over opens this page with the question in its fragment. Asking it keeps it on screen, and sends it
+  // once this page is connected. The ask waits a turn, so it is not a state write of this effect.
+  useEffect(() => {
+    const text = takeCarriedQuestion();
+    if (!text) {
+      return undefined;
+    }
+    const timer = setTimeout(() => ask(text));
+    return () => clearTimeout(timer);
+  }, [ask]);
 
   const forget = useCallback(() => keep(null), [keep]);
   return { pendingQuestion, ask, forget };

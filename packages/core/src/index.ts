@@ -23,7 +23,8 @@ export {
 } from './visitorBrowser.ts';
 export type { BrowserSignals, VisitorBrowser, WalletStore } from './visitorBrowser.ts';
 export {
-  androidBrowserOf, iosBrowserOf, safariLink, visitorWalletRoute, walletAppLink, walletRouteOf,
+  androidBrowserOf, iosBrowserOf, pageWithQuestion, questionOnPage, safariLink, takeCarriedQuestion,
+  visitorWalletRoute, walletAppLink, walletRouteOf,
 } from './walletRoute.ts';
 export type { AndroidBrowser, WalletRoute } from './walletRoute.ts';
 export { appendAnswer } from './answerSteps.ts';

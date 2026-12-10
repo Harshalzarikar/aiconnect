@@ -111,11 +111,77 @@ export function safariLink(pageUrl: string): string | null {
   return /^https?:\/\//.test(pageUrl) ? `x-safari-${pageUrl}` : null;
 }
 
+// The fragment key of a question typed before an iPhone hand over. A fragment stays in the browser, so the
+// question is not sent to the site's server.
+const CARRIED_QUESTION = 'aiconnect-question';
+const CARRIED_QUESTION_LIMIT = 2000;
+
+function hashWithoutQuestion(hash: string): string {
+  const kept = hash.replace(/^#/, '').split('&').filter((part) => part && !part.startsWith(`${CARRIED_QUESTION}=`));
+  return kept.length ? `#${kept.join('&')}` : '';
+}
+
+/**
+ * `pageWithQuestion` returns `pageUrl` with `question` in its fragment, keeping any fragment the page already
+ * has. An empty question, or an address that is not a URL, is returned unchanged.
+ */
+export function pageWithQuestion(pageUrl: string, question: string): string {
+  const text = question.trim().slice(0, CARRIED_QUESTION_LIMIT);
+  if (!text) {
+    return pageUrl;
+  }
+  const url = URL.parse(pageUrl);
+  if (!url) {
+    return pageUrl;
+  }
+  const kept = hashWithoutQuestion(url.hash);
+  url.hash = `${kept || '#'}${kept ? '&' : ''}${CARRIED_QUESTION}=${encodeURIComponent(text)}`;
+  return url.toString();
+}
+
+/** `questionOnPage` returns the question a hand over left in the page's fragment, or null when there is none. */
+export function questionOnPage(pageUrl: string): string | null {
+  const url = URL.parse(pageUrl);
+  const part = url?.hash.replace(/^#/, '').split('&').find((item) => item.startsWith(`${CARRIED_QUESTION}=`));
+  if (!part) {
+    return null;
+  }
+  try {
+    const text = decodeURIComponent(part.slice(CARRIED_QUESTION.length + 1)).trim();
+    return text || null;
+  } catch {
+    return null;
+  }
+}
+
+// The question of this page load. A strict-mode remount asks for it again after the fragment was cleared.
+let resumedQuestion: string | null | undefined;
+
+/**
+ * `takeCarriedQuestion` returns the question in this page's fragment and removes it from the address, so a
+ * reload does not ask it again. It returns null on a server, and the same question for the rest of the load.
+ */
+export function takeCarriedQuestion(): string | null {
+  if (resumedQuestion !== undefined) {
+    return resumedQuestion;
+  }
+  const href = (globalThis as { location?: { href?: string } }).location?.href;
+  const text = href ? questionOnPage(href) : null;
+  const history = (globalThis as { history?: History }).history;
+  if (text && href && history?.replaceState) {
+    const url = new URL(href);
+    url.hash = hashWithoutQuestion(url.hash);
+    history.replaceState(history.state, '', `${url.pathname}${url.search}${url.hash}`);
+  }
+  resumedQuestion = text;
+  return text;
+}
+
 /**
  * `walletRouteOf` returns the route to AI Wallet for a visitor whose browser gives these signals on the page at
- * `pageUrl`.
+ * `pageUrl`. `question` is the text the visitor already typed, and rides in the fragment of an iPhone hand over.
  */
-export function walletRouteOf(signals: BrowserSignals, pageUrl: string): WalletRoute {
+export function walletRouteOf(signals: BrowserSignals, pageUrl: string, question = ''): WalletRoute {
   const android = androidBrowserOf(signals.userAgent, signals.platform);
   if (android) {
     return androidRoute(android);
@@ -128,19 +194,20 @@ export function walletRouteOf(signals: BrowserSignals, pageUrl: string): WalletR
   if (ios.safari) {
     return { kind: 'iphoneSafari', appUrl: walletInstallUrl('safari') };
   }
-  const safariUrl = ios.version >= SAFARI_SCHEME_SINCE ? safariLink(pageUrl) : null;
-  return { kind: 'iphoneBrowser', safariUrl, appUrl: walletAppLink(pageUrl) };
+  const address = pageWithQuestion(pageUrl, question);
+  const safariUrl = ios.version >= SAFARI_SCHEME_SINCE ? safariLink(address) : null;
+  return { kind: 'iphoneBrowser', safariUrl, appUrl: walletAppLink(address) };
 }
 
 /**
  * `visitorWalletRoute` returns the route to AI Wallet for the visitor of this page. On a server the function
  * returns the install route to the general wallet page because a server has no visitor.
  */
-export function visitorWalletRoute(): WalletRoute {
+export function visitorWalletRoute(question = ''): WalletRoute {
   const signals = visitorSignals();
   if (!signals) {
     return { kind: 'install', browser: 'other', url: walletInstallUrl('other') };
   }
   const pageUrl = (globalThis as { location?: { href?: string } }).location?.href ?? '';
-  return walletRouteOf(signals, pageUrl);
+  return walletRouteOf(signals, pageUrl, question);
 }

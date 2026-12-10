@@ -116,11 +116,19 @@ export class AiConnect {
     return walletInstallUrl(this.browser);
   }
 
+  // The question a module is holding for the hand over, so the route's links carry it.
+  private carriedQuestion = '';
+
+  // Remembers the question typed before the connection, for the iPhone hand over. An empty string clears it.
+  carryQuestion(question: string): void {
+    this.carriedQuestion = question.trim();
+  }
+
   // Where a visitor without the wallet gets it on this device: the browser's install page, on an iPhone the AI
   // Wallet app, reached from Safari or by handing the page over from another browser, and on Android the
-  // TensorPass app, which `handOverToApp` opens.
+  // TensorPass app, which `handOverToApp` opens. An iPhone hand over carries `carryQuestion`'s text.
   get walletRoute(): WalletRoute {
-    return visitorWalletRoute();
+    return visitorWalletRoute(this.carriedQuestion);
   }
 
   // Use TensorPass, on Android: opens the TensorPass app with a new session for this tab. Once the visitor is
