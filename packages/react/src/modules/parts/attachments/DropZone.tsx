@@ -19,7 +19,7 @@ function carriesFiles(event: DragEvent): boolean {
 // empty types, which the drop then checks file by file.
 function dragState(event: DragEvent, policy: AttachmentPolicy): DragState {
   const types = [...event.dataTransfer.items].filter((item) => item.kind === 'file').map((item) => item.type);
-  // A generic byte stream names no type, as an empty one does not. The drop checks the file's name.
+  // A generic byte stream tells no more of a file than an empty type, so the drop checks such a file by its name.
   const known = types.filter((type) => type && type !== 'application/octet-stream');
   const accepted = known.every((type) => acceptsType(mediaTypeOf({ name: '', type }), policy));
   return accepted ? 'accepted' : 'refused';
