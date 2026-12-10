@@ -85,13 +85,19 @@ test('AiConnectProvider gives the parts the same words, so the modules draw them
   assert.ok(page.includes(builtInModuleMessages.he.thinking), page);
 });
 
-test('each item of a list in the answer takes the direction of its own words, so its marker stands beside it', () => {
-  const text = 'Three calm reads:\n\n1. Piranesi\n2. פירנזי\n\n- short\n- slow';
-  const answer = createElement(parts.AnswerText, { text, streaming: false, linkAllowed: NO_LINKS });
-  const page = renderToStaticMarkup(createElement(parts.PartsProvider, { locale: 'he', children: answer }));
-  assert.match(page, /^<div class="aic-module aic-parts" dir="rtl">/);
-  assert.match(page, /<ol start="1"><li dir="auto">Piranesi<\/li><li dir="auto">פירנזי<\/li><\/ol>/);
-  assert.match(page, /<ul><li dir="auto">short<\/li><li dir="auto">slow<\/li><\/ul>/);
+test('a list takes one direction, so a Latin name beside a Hebrew item keeps the numbers in one column', () => {
+  const draw = (text: string) => renderToStaticMarkup(createElement(parts.PartsProvider, {
+    locale: 'he',
+    children: createElement(parts.AnswerText, { text, streaming: false, linkAllowed: NO_LINKS }),
+  }));
+  const mixed = draw('1. Piranesi\n2. פירנזי');
+  assert.match(mixed, /^<div class="aic-module aic-parts" dir="rtl">/);
+  assert.match(mixed, /<ol start="1"><li><bdi>Piranesi<\/bdi><\/li><li><bdi>פירנזי<\/bdi><\/li><\/ol>/);
+  const english = draw('1. Piranesi\n2. Gilead');
+  assert.match(english, /<ol dir="ltr" start="1"><li><bdi>Piranesi<\/bdi><\/li><li><bdi>Gilead<\/bdi><\/li><\/ol>/);
+  const hebrew = draw('1. פירנזי\n2. גלעד');
+  assert.match(hebrew, /<ol dir="rtl" start="1"><li><bdi>פירנזי<\/bdi><\/li><li><bdi>גלעד<\/bdi><\/li><\/ol>/);
+  assert.match(draw('- short\n- slow'), /<ul dir="ltr"><li><bdi>short<\/bdi><\/li><li><bdi>slow<\/bdi><\/li><\/ul>/);
 });
 
 test('a tool still working when the visitor stopped the answer shows as stopped, not running', () => {
