@@ -35,12 +35,17 @@ function Block({ block, caret }: { block: AnswerBlock; caret: ReactNode }) {
     );
   }
   if (block.kind === 'list') {
-    // Each item takes the direction of its own words, and its number or bullet stands at its start: on the
-    // left for an English item in a Hebrew module, on the right for a Hebrew item of the same list.
+    // The list names one direction (listDirection in textDirection.ts), so its numbers or bullets stay in one
+    // column. An item's words sit in a bdi, which reads their own direction, so a Latin name in a Hebrew list
+    // keeps its punctuation at its end without moving that column.
     const items = block.items.map((runs, index) => (
-      <li key={index} dir="auto"><Runs runs={runs} caret={index === block.items.length - 1 ? caret : null} /></li>
+      <li key={index}>
+        <bdi><Runs runs={runs} caret={index === block.items.length - 1 ? caret : null} /></bdi>
+      </li>
     ));
-    return block.ordered ? <ol start={block.start}>{items}</ol> : <ul>{items}</ul>;
+    return block.ordered
+      ? <ol dir={block.dir} start={block.start}>{items}</ol>
+      : <ul dir={block.dir}>{items}</ul>;
   }
   const className = block.kind === 'heading' ? 'aic-answer-heading' : undefined;
   return <p className={className}><Runs runs={block.runs} caret={caret} /></p>;

@@ -85,13 +85,20 @@ test('AiConnectProvider gives the parts the same words, so the modules draw them
   assert.ok(page.includes(builtInModuleMessages.he.thinking), page);
 });
 
-test('each item of a list in the answer takes the direction of its own words, so its marker stands beside it', () => {
-  const text = 'Three calm reads:\n\n1. Piranesi\n2. פירנזי\n\n- short\n- slow';
-  const answer = createElement(parts.AnswerText, { text, streaming: false, linkAllowed: NO_LINKS });
-  const page = renderToStaticMarkup(createElement(parts.PartsProvider, { locale: 'he', children: answer }));
-  assert.match(page, /^<div class="aic-module aic-parts" dir="rtl">/);
-  assert.match(page, /<ol start="1"><li dir="auto">Piranesi<\/li><li dir="auto">פירנזי<\/li><\/ol>/);
-  assert.match(page, /<ul><li dir="auto">short<\/li><li dir="auto">slow<\/li><\/ul>/);
+test('a list takes the direction of the text above it, so its numbers stay in one column', () => {
+  const draw = (text: string) => renderToStaticMarkup(createElement(parts.PartsProvider, {
+    locale: 'he',
+    children: createElement(parts.AnswerText, { text, streaming: false, linkAllowed: NO_LINKS }),
+  }));
+  const hebrew = draw('ספרים שקטים:\n\n1. Piranesi\n2. פירנזי');
+  assert.match(hebrew, /^<div class="aic-module aic-parts" dir="rtl">/);
+  assert.match(hebrew, /<ol dir="rtl" start="1"><li><bdi>Piranesi<\/bdi><\/li><li><bdi>פירנזי<\/bdi><\/li><\/ol>/);
+  assert.match(draw('ספרים:\n- Piranesi\n- Gilead'), /<ul dir="rtl"><li><bdi>Piranesi<\/bdi><\/li>/);
+  const english = draw('Three calm reads:\n\n1. פירנזי\n2. Gilead');
+  assert.match(english, /<ol dir="ltr" start="1"><li><bdi>פירנזי<\/bdi><\/li><li><bdi>Gilead<\/bdi><\/li><\/ol>/);
+  // With no text above it, a list takes the direction of its first letter.
+  assert.match(draw('1. Piranesi\n2. פירנזי'), /<ol dir="ltr" start="1">/);
+  assert.match(draw('- 42\n- שקט'), /<ul dir="rtl">/);
 });
 
 test('a tool still working when the visitor stopped the answer shows as stopped, not running', () => {
@@ -188,7 +195,7 @@ test('a Hebrew table and a quotation of a list name their direction, and a Latin
   const page = drawAnswer('| ספר | מחיר |\n|---|---|\n| Piranesi | 12 |\n\n> - פריט\n> - עוד', false);
   assert.match(page, /<table dir="rtl">/);
   assert.match(page, /<td><span class="aic-cell-text" dir="auto">Piranesi<\/span><\/td>/);
-  assert.match(page, /<blockquote dir="rtl"><ul><li dir="auto">פריט<\/li><li dir="auto">עוד<\/li><\/ul><\/blockquote>/);
+  assert.match(page, /<blockquote dir="rtl"><ul dir="rtl"><li><bdi>פריט<\/bdi><\/li><li><bdi>עוד<\/bdi><\/li><\/ul>/);
   assert.doesNotMatch(drawAnswer('| 1 | 2 |\n|---|---|\n| 3 | 4 |', false), /<table dir=/);
 });
 

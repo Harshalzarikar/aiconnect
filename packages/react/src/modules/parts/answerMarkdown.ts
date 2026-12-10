@@ -23,7 +23,7 @@
 import { leadsToSitePage } from '@tensorpass/aiconnect';
 import { readTable, waitsForTable } from './tableMarkdown.ts';
 import type { TableAlign, TableSource } from './tableMarkdown.ts';
-import { firstStrongDirection } from './textDirection.ts';
+import { firstStrongDirection, listDirection, runsText, withDirection } from './textDirection.ts';
 
 export type InlineRun =
   | { kind: 'text'; text: string }
@@ -35,7 +35,8 @@ export type InlineRun =
 export type AnswerBlock =
   | { kind: 'paragraph'; runs: InlineRun[] }
   | { kind: 'heading'; runs: InlineRun[] }
-  | { kind: 'list'; ordered: boolean; start?: number; items: InlineRun[][] }
+  // A list's direction is that of the text above it, or of its own first letter (listDirection).
+  | { kind: 'list'; ordered: boolean; start?: number; items: InlineRun[][]; dir?: 'rtl' | 'ltr' }
   | { kind: 'code'; language: string; text: string }
   | { kind: 'rule' }
   // The direction is that of the first letter of the table or the quotation, where it has one.
@@ -270,15 +271,22 @@ function listItem(line: string): ListItemLine | null {
 }
 
 // Adds a list item to the list above it when that list has the same kind, else starts a list. A numbered
-// list keeps the number of its first item, so the steps a code block splits go on counting.
+// list keeps the number of its first item, so the steps a code block splits go on counting. A list that has no
+// direction yet takes that of the first item with a letter.
 function addListItem(blocks: AnswerBlock[], item: ListItemLine): void {
+  const runs = inlineRuns(item.text);
   const last = blocks.at(-1);
   if (last?.kind === 'list' && last.ordered === item.ordered) {
-    last.items.push(inlineRuns(item.text));
+    last.items.push(runs);
+    const dir = last.dir ?? firstStrongDirection(runsText(runs));
+    if (dir) {
+      last.dir = dir;
+    }
     return;
   }
   const start = item.ordered ? { start: item.number } : {};
-  blocks.push({ kind: 'list', ordered: item.ordered, ...start, items: [inlineRuns(item.text)] });
+  const dir = listDirection(blocks, runs);
+  blocks.push({ kind: 'list', ordered: item.ordered, ...start, items: [runs], ...(dir ? { dir } : {}) });
 }
 
 // Adds a line to the blocks read so far: an underline turns the paragraph right above it into a heading,
@@ -376,35 +384,6 @@ function addCodeLine(code: OpenCode, line: string): OpenCode | null {
   code.lines.push(line.slice(indent));
   code.block.text = code.lines.join('\n').trimEnd();
   return code;
-}
-
-// The text of a run, as the reader sees it.
-function runsText(runs: InlineRun[]): string {
-  return runs.map((run) => (run.kind === 'text' || run.kind === 'code' ? run.text : runsText(run.runs))).join('');
-}
-
-// The text of a block that a table or a quotation reads its direction from.
-function blockText(block: AnswerBlock): string {
-  switch (block.kind) {
-    case 'paragraph':
-    case 'heading':
-      return runsText(block.runs);
-    case 'list':
-      return block.items.map(runsText).join(' ');
-    case 'table':
-      return [block.header, ...block.rows].flat().map(runsText).join(' ');
-    case 'quote':
-      return block.blocks.map(blockText).join(' ');
-    default:
-      return '';
-  }
-}
-
-// The block with the direction of its first letter. A table's cells and a quotation's lists each hold a `dir`
-// of their own, which `dir="auto"` skips, so the block names its direction itself.
-function withDirection<Block extends Extract<AnswerBlock, { kind: 'table' | 'quote' }>>(block: Block): Block {
-  const dir = firstStrongDirection(blockText(block));
-  return dir ? { ...block, dir } : block;
 }
 
 function tableBlock(source: TableSource): AnswerBlock {
