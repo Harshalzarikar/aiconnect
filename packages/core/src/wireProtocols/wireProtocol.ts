@@ -60,22 +60,30 @@ export function unsupported(what: string): WalletRequestError {
   return new WalletRequestError(`AI Wallet does not take ${what}`, 400);
 }
 
-// OpenAI's `allowed_tools` names the functions the model may call, and whether it must call one.
-// One required name becomes that tool, since the shared tool choice can name one tool, not several.
-// Several required names stay required, and `auto` stays `auto`. Any other mode is refused.
-export function allowedToolChoice(mode: string | undefined, names: string[]): ToolChoice {
-  if (mode === 'auto') {
-    return 'auto';
-  }
-  if (mode === 'required') {
-    return names.length === 1 ? { name: names[0] } : 'required';
-  }
-  throw unsupported('a allowed_tools tool choice');
+// A tool choice that names no tool: the mode a list of allowed tools comes with.
+export type ToolMode = Extract<ToolChoice, string>;
+
+// The tools a request offers the model and the choice it makes among them.
+export interface ToolUse {
+  tools?: ToolDefinition[];
+  toolChoice?: ToolChoice;
 }
 
-// The declared tools the allowed list names. A name that was not declared is left out.
-export function offeredTools(tools: ToolDefinition[] | undefined, names: string[]): ToolDefinition[] | undefined {
-  return tools?.filter((tool) => names.includes(tool.name));
+// The functions OpenAI's `allowed_tools` and Gemini's `allowedFunctionNames` let the model call. The model is offered
+// only those, since the shared tool choice names one tool at most: one function under `required` becomes that tool,
+// and several stay `required` among the tools offered. A name the request does not declare is refused, since the
+// model would otherwise be offered fewer tools than the app asked for, and none at all to a required call.
+export function allowedToolUse(
+  tools: ToolDefinition[] | undefined, mode: ToolMode | undefined, names: string[],
+): ToolUse {
+  const undeclared = names.filter((name) => !tools?.some((tool) => tool.name === name));
+  if (undeclared.length) {
+    const listed = undeclared.join(', ');
+    throw new WalletRequestError(`The allowed tools name ${listed}, which the request does not declare`, 400);
+  }
+  const allowed = (tools ?? []).filter((tool) => names.includes(tool.name));
+  const toolChoice = mode === 'required' && allowed.length === 1 ? { name: allowed[0].name } : mode;
+  return { tools: allowed, toolChoice };
 }
 
 // A file an SDK attached as a `data:` URL: a PDF or a text file, the files the chat format carries. Its URL goes on

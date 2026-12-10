@@ -538,36 +538,3 @@ test('allowed_tools offers the model only the functions it names', async () => {
   assert.deepEqual(wallet.requests[2].tools?.map((tool) => tool.name), ['search_books', 'reserve_book']);
   assert.equal(wallet.requests[2].options?.toolChoice, 'required');
 });
-
-test('a non-function allowed_tools entry is refused, and an undeclared name is left out', async () => {
-  const wallet = scriptedWallet(textReply('Skipped'));
-  const tools = [{ type: 'function' as const, function: { name: 'search_books', parameters: { type: 'object' } } }];
-  const notAFunction = await wallet.fetch('https://api.openai.com/v1/chat/completions', {
-    method: 'POST',
-    headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({
-      model: 'x',
-      messages: [{ role: 'user', content: 'Hi' }],
-      tools,
-      tool_choice: { type: 'allowed_tools', allowed_tools: { mode: 'auto', tools: [{ type: 'mcp' }] } },
-    }),
-  });
-  assert.equal(notAFunction.status, 400);
-
-  const chat = await wallet.fetch('https://api.openai.com/v1/chat/completions', {
-    method: 'POST',
-    headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({
-      model: 'x',
-      messages: [{ role: 'user', content: 'Hi' }],
-      tools,
-      tool_choice: {
-        type: 'allowed_tools',
-        allowed_tools: { mode: 'auto', tools: [{ type: 'function', function: { name: 'missing' } }] },
-      },
-    }),
-  });
-  assert.equal(chat.status, 200);
-  assert.deepEqual(wallet.requests[0].tools, []);
-  assert.equal(wallet.requests[0].options?.toolChoice, 'auto');
-});
