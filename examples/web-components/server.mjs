@@ -1,6 +1,7 @@
 // Serves index.html and the bookshop's MCP server at /api/mcp, the way a real site serves its tools.
 // The MCP server answers statelessly over Streamable HTTP, one server and transport per request.
-// The transport reads the body so malformed JSON gets a JSON-RPC parse error.
+// The transport reads the body so malformed JSON gets a JSON-RPC parse error. A request from another origin goes
+// through only when ALLOWED_ORIGIN names it, and gets 403 otherwise (cors.mjs).
 
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
@@ -11,7 +12,8 @@ import { BOOK_TOOLS, SEARCH_BOOKS, searchBooks } from './catalog.mjs';
 import { prepareMcp } from './cors.mjs';
 
 const PORT = 7107;
-// The site that may call this server from another origin. Empty while the page and the server share one.
+// The sites that may call this server from another origin, separated by commas, or *. Empty while the page and the
+// server share one origin.
 const ALLOWED_ORIGIN = process.env.ALLOWED_ORIGIN ?? '';
 
 function bookServer() {
