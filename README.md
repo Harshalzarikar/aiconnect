@@ -214,7 +214,7 @@ With the Web Components, one script tag adds every module to a page, and no buil
   suggestions='["A calm book for tonight", "Something funny"]'></aiconnect-search>
 ```
 
-Host `packages/elements/dist/aiconnect-elements.js` with your site's files. In 0.1.19 the script weighs about 900 KB, 254 KB with gzip. A page with a tight script budget can load `aiconnect-loader.js` first. This file, under 10 KB and about 4 KB with gzip, draws the chat's button and loads the full script when the visitor points at the button or presses it. The [Web Components guide](https://tensorpass.app/docs/modules/web-components) lists every attribute.
+The script is `dist/aiconnect-elements.js` of the npm package `@tensorpass/aiconnect-elements`. Load it from jsDelivr as in [Add it to your site](#add-it-to-your-site), or host the file with your site's files. Version 0.1.21 weighs 937 KB on jsDelivr, about 267 KB with gzip. A page with a tight script budget can load `aiconnect-loader.js` first. This file, under 10 KB and about 4 KB with gzip, draws the chat's button and loads the full script when the visitor points at the button or presses it. The [Web Components guide](https://tensorpass.app/docs/modules/web-components) lists every attribute.
 
 A page built with plain JavaScript and a bundler can use `AiConnect` and `runConversation` without React. The [JavaScript quickstart](https://tensorpass.app/docs/quickstart/javascript) shows how to build the connect button and the chat yourself.
 
@@ -240,7 +240,7 @@ Each sign in opens in a popup from the visitor's click, with PKCE and a checked 
 const client = new AiConnect({ siteKey, signInCallback: '/aiconnect/callback' });
 ```
 
-That page runs `finishSignIn()` on load. It hands the answer to the page that opened the popup, by `postMessage` to that page's origin, by a BroadcastChannel named after the sign in's state and by a storage event, so it still arrives when a sign in page with a Cross-Origin-Opener-Policy, such as Google's, has cut the popup from its opener. It then closes the popup, or shows one line saying the visitor can close it. In a framework, the page is a route whose client code calls `finishSignIn()` from `@tensorpass/aiconnect`, or from `@tensorpass/aiconnect/callback`, which brings nothing else. A site without a framework serves `aiconnect-callback.js`, the 3 KB script that `packages/elements` builds beside the Web Components script, from a static page:
+That page runs `finishSignIn()` on load. It hands the answer to the page that opened the popup, by `postMessage` to that page's origin, by a BroadcastChannel named after the sign in's state and by a storage event, so it still arrives when a sign in page with a Cross-Origin-Opener-Policy, such as Google's, has cut the popup from its opener. It then closes the popup, or shows one line saying the visitor can close it. In a framework, the page is a route whose client code calls `finishSignIn()` from `@tensorpass/aiconnect`, or from `@tensorpass/aiconnect/callback`, which brings nothing else. A site without a framework serves `dist/aiconnect-callback.js` of the npm package `@tensorpass/aiconnect-elements`, a script of 3 KB, from a static page:
 
 ```html
 <!doctype html>
@@ -402,8 +402,31 @@ On a screen up to 640 pixels wide, the side panel and the popup take the whole s
 | `footer` | Your own line under the question box, such as a privacy note, drawn before the credit. Nothing is drawn without it. |
 | `attachments` | Images, PDFs and text files the visitor drops, pastes or attaches, and dictation. `{}` takes every kind. |
 | `analytics` | A name for the module's actions in your click analytics. |
+| `persist` | A name to keep the conversation under for the rest of the tab's visit, so the chat of the next page takes it back. The Web Components take `persist="<name>"`. See [Keep a conversation across pages](#keep-a-conversation-across-pages). |
 
 The [modules guide](https://tensorpass.app/docs/modules) documents each form and its opening options.
+
+### Keep a conversation across pages
+
+On a site where each link loads a new page, such as a WordPress site, a chat starts empty on every page. Give it `persist` with a name, and the conversation follows the visitor from page to page:
+
+```html
+<aiconnect-chat variant="popup" mcp="/api/mcp" persist="shop" system="You recommend books from this site's catalog."></aiconnect-chat>
+```
+
+```tsx
+<AiChatPopup system={SYSTEM} mcp="/api/mcp" persist="shop" />
+```
+
+1. The chat keeps the conversation in the tab's `sessionStorage`, under `aiconnect:chat:<name>`, each time an answer ends and as the page goes. An answer still streaming when the visitor leaves is kept as stopped. The record holds the questions, the answers and what your tools returned, so every script of your origin can read it while the tab keeps it.
+2. The next page takes it back once the visitor's AI is connected, under that page's own `system`. A side panel or a popup the visitor left open opens again on a wider screen, and `onOpenChange` gets `{ restored: true }`, as the `aiconnect-toggle` event's `detail` does, so your analytics can tell it from an opening by the visitor. On a phone, where it would cover the new page, it stays closed until the visitor opens it.
+3. The record names the web account that answered, or the wallet. A page whose visitor is connected through another account forgets the conversation in place of sending it to that account.
+4. Chats with the same name on different pages share the conversation. The chats of one page each take a name of their own, and a second chat of a page under a name already taken is reported in the console. The name is read once, as the chat starts; `<aiconnect-chat>` mounts again when its `persist` changes. The search bar keeps none.
+5. The files the visitor attached are kept as their name and size, without their data, and so are the images your tools returned. A failed answer is left out. Past one million characters, the oldest exchanges give way.
+6. The conversation is forgotten when the visitor presses New chat, signs out of a web account or disconnects your site in the wallet, and when the page cannot connect an AI. The browser keeps `sessionStorage` on disk with the tab, so a tab reopened with Ctrl+Shift+T or Cmd+Shift+T, and a browser that restores its last session, take the conversation back.
+7. A site that signs its own visitors out forgets the conversation at that moment, so the next person at that computer does not see the answers of the signed in account: `forgetConversation(name)` from `@tensorpass/aiconnect-react`, or `forget()` on the `<aiconnect-chat>` element. Either one also starts over the chats of the page kept under that name. A page with no chat removes `aiconnect:chat:<name>` from `sessionStorage`. The WordPress plugin adds a hash of the signed in user's ID to the name, so each user of a tab keeps their own conversation.
+
+`useAiChat` takes the same `persist` option and returns `restored`, true once the page took a conversation back. A turn whose answer failed carries `failed: true`.
 
 ## Theming with the `--aic-*` tokens
 
