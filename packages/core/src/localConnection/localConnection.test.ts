@@ -129,7 +129,7 @@ async function handedOver(now?: () => number) {
   return context;
 }
 
-test('a second Use TensorPass before the app connects reuses the session, and one after it connects starts another', async () => {
+test('a second Use TensorPass before the app connects reuses the session, and a later tap starts another', async () => {
   const { app, connection } = setup();
   const [first, second] = await Promise.all([connection.handOver(PAGE), connection.handOver(PAGE)]);
   assert.equal(second, first);

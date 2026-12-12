@@ -276,7 +276,7 @@ function rawStream(events: unknown[]): Response {
   return new Response(text, { headers: { 'content-type': 'text/event-stream' } });
 }
 
-test('a stream that closes without a finish reason or [DONE] stops as interrupted, and its text was streamed', async () => {
+test('a stream that closes without a finish reason or [DONE] is interrupted, and its text was streamed', async () => {
   const streamed: string[] = [];
   const { fetch } = played([rawStream([TEXT_ANSWER[0]])]);
   await assert.rejects(webSession(config(fetch)).chat({
