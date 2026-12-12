@@ -400,8 +400,31 @@ On a screen up to 640 pixels wide, the side panel and the popup take the whole s
 | `footer` | Your own line under the question box, such as a privacy note, drawn before the credit. Nothing is drawn without it. |
 | `attachments` | Images, PDFs and text files the visitor drops, pastes or attaches, and dictation. `{}` takes every kind. |
 | `analytics` | A name for the module's actions in your click analytics. |
+| `persist` | A name to keep the conversation under for the rest of the tab's visit, so the chat of the next page takes it back. The Web Components take `persist="<name>"`. See [Keep a conversation across pages](#keep-a-conversation-across-pages). |
 
 The [modules guide](https://tensorpass.app/docs/modules) documents each form and its opening options.
+
+### Keep a conversation across pages
+
+On a site where each link loads a new page, such as a WordPress site, a chat starts empty on every page. Give it `persist` with a name, and the conversation follows the visitor from page to page:
+
+```html
+<aiconnect-chat variant="popup" mcp="/api/mcp" persist="shop" system="You recommend books from this site's catalog."></aiconnect-chat>
+```
+
+```tsx
+<AiChatPopup system={SYSTEM} mcp="/api/mcp" persist="shop" />
+```
+
+1. The chat keeps the conversation in the tab's `sessionStorage`, under `aiconnect:chat:<name>`, each time an answer ends and as the page goes. An answer still streaming when the visitor leaves is kept as stopped. The record holds the questions, the answers and what your tools returned, so every script of your origin can read it while the tab keeps it.
+2. The next page takes it back once the visitor's AI is connected, under that page's own `system`. A side panel or a popup the visitor left open opens again on a wider screen, and `onOpenChange` gets `{ restored: true }`, as the `aiconnect-toggle` event's `detail` does, so your analytics can tell it from an opening by the visitor. On a phone, where it would cover the new page, it stays closed until the visitor opens it.
+3. The record names the web account that answered, or the wallet. A page whose visitor is connected through another account forgets the conversation in place of sending it to that account.
+4. Chats with the same name on different pages share the conversation. The chats of one page each take a name of their own, and a second chat of a page under a name already taken is reported in the console. The name is read once, as the chat starts; `<aiconnect-chat>` mounts again when its `persist` changes. The search bar keeps none.
+5. The files the visitor attached are kept as their name and size, without their data, and so are the images your tools returned. A failed answer is left out. Past one million characters, the oldest exchanges give way.
+6. The conversation is forgotten when the visitor presses New chat, signs out of a web account or disconnects your site in the wallet, and when the page cannot connect an AI. The browser keeps `sessionStorage` on disk with the tab, so a tab reopened with Ctrl+Shift+T or Cmd+Shift+T, and a browser that restores its last session, take the conversation back.
+7. A site that signs its own visitors out forgets the conversation at that moment, so the next person at that computer does not see the answers of the signed in account: `forgetConversation(name)` from `@tensorpass/aiconnect-react`, or `forget()` on the `<aiconnect-chat>` element. Either one also starts over the chats of the page kept under that name. A page with no chat removes `aiconnect:chat:<name>` from `sessionStorage`. The WordPress plugin adds a hash of the signed in user's ID to the name, so each user of a tab keeps their own conversation.
+
+`useAiChat` takes the same `persist` option and returns `restored`, true once the page took a conversation back. A turn whose answer failed carries `failed: true`.
 
 ## Theming with the `--aic-*` tokens
 
